@@ -21,6 +21,7 @@ import {
   type State,
   type Status,
 } from "../game/runner";
+import { ClaudeStatus } from "../game/claude-status";
 
 // Hero sprite sheet (public/spritesheet.png): a 32×32 grid of front-facing
 // frames, one animation per row. We blit whole cells and anchor them so the
@@ -659,6 +660,9 @@ function Game() {
   return (
     <main className="min-h-dvh grid place-items-start p-4 sm:p-8">
       <div className="w-full space-y-8">
+        <div className="flex justify-end">
+          <ClaudeStatus />
+        </div>
         {/* Handler lives on the wrapper so taps land even over the ready/dead
             overlay (pointer events bubble up). onTap: start/jump on the ground,
             fast-fall when airborne. */}
