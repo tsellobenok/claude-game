@@ -1,0 +1,78 @@
+@import url("https://fonts.googleapis.com/css2?family=Doto:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+/* Light — printed technical manual: off-white paper, black ink. */
+:root {
+  --nd-bg: #f5f5f5;
+  --nd-surface-raised: #f0f0f0;
+  --nd-border: #e8e8e8;
+  --nd-border-visible: #cccccc;
+  --nd-secondary: #666666;
+  --nd-primary: #1a1a1a;
+  --nd-display: #000000;
+  --nd-accent: #60A5FA;
+  --nd-warning: #d4a843;
+}
+
+/* Dark — instrument panel in a dark room: OLED black, glowing data. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --nd-bg: #000000;
+    --nd-surface-raised: #1a1a1a;
+    --nd-border: #222222;
+    --nd-border-visible: #333333;
+    --nd-secondary: #999999;
+    --nd-primary: #e8e8e8;
+    --nd-display: #ffffff;
+    --nd-accent: #60A5FA;
+    --nd-warning: #d4a843;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--nd-bg);
+  color: var(--nd-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--nd-accent);
+  color: #fff;
+}
+
+.nd-label {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--nd-secondary);
+}
+
+.nd-mono {
+  font-family: var(--font-mono);
+}
+
+.nd-display {
+  font-family: "Doto", var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--nd-display);
+  line-height: 1;
+}
