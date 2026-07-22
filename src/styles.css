@@ -17,6 +17,7 @@
   --nd-display: #000000;
   --nd-accent: #60A5FA;
   --nd-warning: #d4a843;
+  --nd-claude: #d97757;
 }
 
 /* Dark — instrument panel in a dark room: OLED black, glowing data. */
@@ -31,6 +32,7 @@
     --nd-display: #ffffff;
     --nd-accent: #60A5FA;
     --nd-warning: #d4a843;
+    --nd-claude: #d97757;
   }
 }
 

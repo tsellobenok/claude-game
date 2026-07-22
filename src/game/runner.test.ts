@@ -77,6 +77,25 @@ test('an obstacle just past the hero footprint is a miss', () => {
   expect(s.status).toBe('playing')
 })
 
+test('a flying error uses its own top and can end the run', () => {
+  const s = createState()
+  start(s)
+  // Flyer floating low, overlapping the grounded hero's box (o.y set, not ground-anchored).
+  s.obstacles = [{ x: AV_X, w: 46, h: 26, y: GROUND_Y - 40, label: '500' }]
+  step(s, 0.016, false, false, noRand)
+  expect(s.status).toBe('dead')
+  expect(s.killedBy).toBe('flyer')
+})
+
+test('a flying error floating above the hero is cleared by staying grounded', () => {
+  const s = createState()
+  start(s)
+  // Box sits entirely above the standing hero (bottom above groundTop) — a miss.
+  s.obstacles = [{ x: AV_X, w: 46, h: 26, y: GROUND_Y - HERO_H - 30, label: '429' }]
+  step(s, 0.016, false, false, noRand)
+  expect(s.status).toBe('playing')
+})
+
 test('token usage climbs as Claude runs', () => {
   const s = createState()
   start(s)
@@ -84,13 +103,15 @@ test('token usage climbs as Claude runs', () => {
   expect(s.usage).toBeGreaterThan(0)
 })
 
-test('grabbing a coffee resets token usage', () => {
+test('grabbing a coin resets the token usage', () => {
   const s = createState()
   start(s)
+  s.used = s.limit * 0.8 // 80% through the budget
   s.usage = 0.8
   s.obstacles = []
-  s.coffees = [{ x: AV_X + HERO_W / 2, y: groundTop + HERO_H / 2, taken: false }] // on the hero
+  s.coins = [{ x: AV_X + HERO_W / 2, y: groundTop + HERO_H / 2, taken: false }] // on the hero
   step(s, 0.016, false, false, noRand)
+  expect(s.used).toBe(0) // meter reset
   expect(s.usage).toBe(0)
   expect(s.status).toBe('playing')
 })
@@ -98,10 +119,10 @@ test('grabbing a coffee resets token usage', () => {
 test('burning all tokens ends the run', () => {
   const s = createState()
   start(s)
-  s.usage = 0.999
+  s.used = s.limit - 1 // one step short of the limit
   s.obstacles = []
-  s.coffees = []
-  step(s, 0.05, false, false, noRand) // pushes usage past 1
+  s.coins = []
+  step(s, 0.05, false, false, noRand) // pushes used past the limit
   expect(s.usage).toBe(1)
   expect(s.status).toBe('dead')
 })
