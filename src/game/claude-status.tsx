@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
 
-// Statuspage component status → dot color. `operational` gets a plain green; the
-// rest lean on the theme's warning/accent so a degraded state reads without
-// inventing a new palette.
 const DOT: Record<string, string> = {
   operational: "#22c55e",
   degraded_performance: "var(--nd-warning)",
@@ -12,12 +9,6 @@ const DOT: Record<string, string> = {
 };
 const OK = "operational";
 
-// Claude's status page is a public Statuspage.io instance with open CORS, so we
-// read it straight from the browser — no server route needed. We pull the
-// "Claude Code" component specifically (summary.json lists them all) rather than
-// the site-wide roll-up, so the badge means what it says. Poll once a minute; a
-// failed ping just leaves the last-known badge (or none) — it must never break
-// the page. ponytail: bump the interval if it ever rate-limits.
 export function ClaudeStatus() {
   const [status, setStatus] = useState<string | null>(null);
   useEffect(() => {
@@ -42,7 +33,7 @@ export function ClaudeStatus() {
 
   if (!status) return null;
   const down = status !== OK;
-  const label = status.replace(/_/g, " "); // "degraded_performance" → "degraded performance"
+  const label = status.replace(/_/g, " ");
   return (
     <a
       href="https://status.claude.com"
