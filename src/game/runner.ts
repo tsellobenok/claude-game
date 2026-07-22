@@ -47,7 +47,7 @@ const FLYER_CHANCE = 0.35 // ponytail: one knob — share of obstacles that fly
 // ponytail: at ~1.5× a flyer can visually overtake a wall it spawned right
 // behind (cosmetic, harmless); drop toward 1.3 to rule that out, or gate the
 // spawn on the previous obstacle's position if it ever looks wrong.
-const FLYER_SPEED_MULT = 1.5
+export const FLYER_SPEED_MULT = 1.5
 
 // Ground obstacles are brick walls — stacks of the stone tile (public/brick.png).
 // Each is sized in WHOLE bricks (BRICK px each) so the renderer tiles them with

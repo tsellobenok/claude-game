@@ -706,6 +706,17 @@ function drawCoin(
   );
 }
 
+// ponytail: jitter isolation — draw the whole world as flat colored rects
+// (no sprites, no clouds, no glow). Verdict: jitter reproduces even on a bare
+// page (all timing strategies) → 60Hz sample-and-hold judder of the display,
+// not rendering. Kept for future A/B.
+const RECTS_ONLY = false;
+// ponytail: jitter A/B switch. Raw rAF timestamps wobble ±1ms while frames
+// present at exact vsync intervals, so raw dt makes world velocity oscillate —
+// visible jitter that grows with speed (confirmed in logs at ~500px/s).
+// false = snapped dt (constant per displayed frame) — the smooth setting.
+const RAW_DT = false;
+
 function draw(
   ctx: CanvasRenderingContext2D,
   s: State,
@@ -721,24 +732,41 @@ function draw(
   ctx.fillStyle = c.bg;
   ctx.fillRect(-16, -16, s.w + 32, H + 32);
 
-  drawClouds(ctx, s, c);
-  drawGround(ctx, s, c);
+  if (RECTS_ONLY) {
+    // Everything as flat rects at the exact collision boxes.
+    ctx.fillStyle = c.sec;
+    ctx.fillRect(0, GROUND_Y, s.w, 3);
+    ctx.fillStyle = "#d4a017";
+    for (const item of s.coins) {
+      if (item.taken) continue;
+      ctx.fillRect(item.x - COIN_SIZE / 2, item.y - COIN_SIZE / 2, COIN_SIZE, COIN_SIZE);
+    }
+    for (const o of s.obstacles) {
+      ctx.fillStyle = o.y !== undefined ? DANGER : "#b5651d";
+      ctx.fillRect(o.x, o.y ?? GROUND_Y - o.h, o.w, o.h);
+    }
+    ctx.fillStyle = c.claude;
+    ctx.fillRect(AV_X, s.y, HERO_W, HERO_H);
+  } else {
+    drawClouds(ctx, s, c);
+    drawGround(ctx, s, c);
 
-  // Coin pickups — grab one to reset your token usage (skip collected ones).
-  for (const item of s.coins) {
-    if (item.taken) continue;
-    drawCoin(ctx, coin, item.x, item.y, s.t);
+    // Coin pickups — grab one to reset your token usage (skip collected ones).
+    for (const item of s.coins) {
+      if (item.taken) continue;
+      drawCoin(ctx, coin, item.x, item.y, s.t);
+    }
+
+    // Obstacles — brick walls sitting on the ground (what you see is what you
+    // jump), plus flying errors that float low across the path.
+    for (const o of s.obstacles) {
+      if (o.y !== undefined) drawErrorFlyer(ctx, o, s.t);
+      else drawBrickWall(ctx, brick, o.x, GROUND_Y - o.h, o.w, o.h);
+    }
+
+    // Player — animated sprite hero (spawn/death pose while not playing).
+    drawHero(ctx, sheet, s, anim);
   }
-
-  // Obstacles — brick walls sitting on the ground (what you see is what you
-  // jump), plus flying errors that float low across the path.
-  for (const o of s.obstacles) {
-    if (o.y !== undefined) drawErrorFlyer(ctx, o, s.t);
-    else drawBrickWall(ctx, brick, o.x, GROUND_Y - o.h, o.w, o.h);
-  }
-
-  // Player — animated sprite hero (spawn/death pose while not playing).
-  drawHero(ctx, sheet, s, anim);
 
   // HUD.
   ctx.font = "700 22px 'Space Mono', monospace";
@@ -1301,10 +1329,15 @@ function Game() {
         missedFrames > 1 &&
         Math.abs(elapsed - missedFrames * refreshDt) <= SNAP_TOLERANCE
       ) {
-        return refreshDt;
+        // A clean multi-vsync gap: advance the FULL gap. Returning a single
+        // refreshDt here (the old code) silently dropped whole frames of
+        // motion — a guaranteed visible hitch.
+        return missedFrames * refreshDt;
       }
 
-      return Math.min(Math.max(elapsed, 0.001), refreshDt);
+      // Unrecognized cadence: trust the clock. Never clamp below elapsed —
+      // discarding real time is dropped motion, i.e. jitter.
+      return Math.max(elapsed, 0.001);
     };
     const resetStats = () => {
       stats = {
@@ -1378,7 +1411,7 @@ function Game() {
       const elapsed = (now - last) / 1000;
       last = now;
       frameCount++;
-      const frameDt = getFrameDt(elapsed);
+      const frameDt = RAW_DT ? Math.max(elapsed, 0.001) : getFrameDt(elapsed);
       const wasPlaying = s.status === "playing";
       const distanceBefore = s.distance;
 
