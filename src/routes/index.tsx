@@ -18,6 +18,7 @@ import {
 import {
   draw,
   drawCrashLightning,
+  enlargeArt,
   pad,
   readColors,
   shakeOffset,
@@ -71,9 +72,9 @@ function Game() {
   const jumpRef = useRef(false);
   const duckRef = useRef(false);
   const dropRef = useRef(false); // tap-in-air fast-fall (touch/click); auto-cleared on landing
-  const sheetRef = useRef<HTMLImageElement | null>(null);
-  const coinRef = useRef<HTMLImageElement | null>(null);
-  const brickRef = useRef<HTMLImageElement | null>(null);
+  const sheetRef = useRef<HTMLCanvasElement | null>(null);
+  const coinRef = useRef<HTMLCanvasElement | null>(null);
+  const brickRef = useRef<HTMLCanvasElement | null>(null);
   // Death crash effect: wall → screen shake, flyer → red lightning overlay.
   const crashRef = useRef<{ kind: "wall" | "flyer"; at: number; seed: number } | null>(null);
   const appearAtRef = useRef<number | null>(null); // when the current appear (spawn) animation started
@@ -196,7 +197,7 @@ function Game() {
       const img = new Image();
       img.src = src;
       img.decode().then(
-        () => (ref.current = img),
+        () => (ref.current = enlargeArt(img)),
         () => console.error("could not load", src),
       );
     }

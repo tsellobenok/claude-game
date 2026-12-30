@@ -14,6 +14,22 @@ import {
   type State,
 } from "./runner";
 
+// The images are small pixel art drawn at fractional sizes (1.75× and up).
+// Smoothing the originals blurs every edge, and turning smoothing off makes the
+// pixels uneven. So each image is enlarged once at load with hard edges, and
+// smoothing the enlarged copy only softens the last device pixel of an edge.
+// ponytail: 4 covers a 2× screen (3.5×); raise it if denser screens look soft.
+const ART_SCALE = 4;
+export function enlargeArt(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth * ART_SCALE;
+  c.height = img.naturalHeight * ART_SCALE;
+  const ctx = c.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+
 // Hero sprite sheet (public/spritesheet.png): a 32×32 grid of front-facing
 // frames, one animation per row. We blit whole cells and anchor them so the
 // creature's ground-contact row lands on the hero's feet and its 24px-wide body
@@ -77,7 +93,7 @@ function fmtTokens(n: number) {
 // on the collision box.
 function drawHero(
   ctx: CanvasRenderingContext2D,
-  sheet: HTMLImageElement | null,
+  sheet: HTMLCanvasElement | null,
   s: State,
   anim: HeroAnim | null,
 ) {
@@ -104,10 +120,10 @@ function drawHero(
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(
     sheet,
-    frame * CELL,
-    row * CELL,
-    CELL,
-    CELL,
+    frame * CELL * ART_SCALE,
+    row * CELL * ART_SCALE,
+    CELL * ART_SCALE,
+    CELL * ART_SCALE,
     AV_X - CELL_INSET * SPRITE_SCALE,
     heroY + HERO_H - CELL_BASELINE * SPRITE_SCALE,
     size,
@@ -419,7 +435,7 @@ const DANGER = "#e5484d"; // danger-red, for the near-limit token meter
 const WALL_MORTAR = "#20242c"; // fixed dark backing behind the bricks
 function drawBrickWall(
   ctx: CanvasRenderingContext2D,
-  brick: HTMLImageElement | null,
+  brick: HTMLCanvasElement | null,
   x: number,
   y: number,
   w: number,
@@ -689,7 +705,7 @@ const COIN_FPS = 14; // spin cadence
 const COIN_SIZE = 28; // drawn diameter (px)
 function drawCoin(
   ctx: CanvasRenderingContext2D,
-  coin: HTMLImageElement | null,
+  coin: HTMLCanvasElement | null,
   x: number,
   y: number,
   t: number,
@@ -699,10 +715,10 @@ function drawCoin(
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(
     coin,
-    frame * COIN_CELL,
+    frame * COIN_CELL * ART_SCALE,
     0,
-    COIN_CELL,
-    COIN_CELL,
+    COIN_CELL * ART_SCALE,
+    COIN_CELL * ART_SCALE,
     x - COIN_SIZE / 2,
     y - COIN_SIZE / 2,
     COIN_SIZE,
@@ -715,9 +731,9 @@ export function draw(
   s: State,
   c: Colors,
   best: number,
-  sheet: HTMLImageElement | null,
-  coin: HTMLImageElement | null,
-  brick: HTMLImageElement | null,
+  sheet: HTMLCanvasElement | null,
+  coin: HTMLCanvasElement | null,
+  brick: HTMLCanvasElement | null,
   anim: HeroAnim | null,
 ) {
   // Overdraw past the edges so the screen-shake transform never reveals a
