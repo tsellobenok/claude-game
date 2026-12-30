@@ -1,0 +1,3 @@
+#!/bin/sh
+# Turned on by the "prepare" script in package.json.
+pnpm format:check && pnpm lint

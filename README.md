@@ -68,8 +68,9 @@ The tables are created on the first request.
 
 ## Contributing
 
-Issues and pull requests are welcome. Before you open one, run `pnpm format`, and
-then the checks that CI runs:
+Issues and pull requests are welcome. `pnpm install` turns on a pre-commit hook
+that checks the format and runs the linter; `pnpm format` fixes the format.
+Before you open a pull request, run the checks that CI runs:
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
