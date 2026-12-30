@@ -3,7 +3,7 @@
 A one-button endless runner. Jump the brick walls, dodge the flying 429s and
 500s, and grab coins to reset your token usage before it runs out.
 
-**[Play it in your browser](https://claude-game.dmitrysell.workers.dev)**
+**[Play it in your browser](https://claude-game.tsellobenok.dev)**
 
 ![The hero jumps over a flying 503 error, with a brick wall and a coin ahead](docs/screenshot.png)
 
