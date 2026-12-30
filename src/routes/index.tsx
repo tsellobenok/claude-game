@@ -143,8 +143,7 @@ function Game() {
       const rect = canvas.getBoundingClientRect();
       const css = getComputedStyle(canvas);
       const borderX =
-        parseFloat(css.borderLeftWidth || "0") +
-        parseFloat(css.borderRightWidth || "0");
+        parseFloat(css.borderLeftWidth || "0") + parseFloat(css.borderRightWidth || "0");
       const dw = rect.width > 0 ? rect.width - borderX : canvas.clientWidth;
       if (!dw) return;
       canvasWidthRef.current = dw;
@@ -179,6 +178,7 @@ function Game() {
       savedNick = `runner-${Math.random().toString(36).slice(2, 7)}`;
       localStorage.setItem(NICK_KEY, savedNick);
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- localStorage does not exist during SSR
     setDraft(savedNick);
     setNickname(savedNick);
     nickRef.current = savedNick;
@@ -258,12 +258,7 @@ function Game() {
     // Space reach the input instead of being swallowed as controls.
     const isTyping = (e: Event) => {
       const el = e.target as HTMLElement | null;
-      return (
-        !!el &&
-        (el.tagName === "INPUT" ||
-          el.tagName === "TEXTAREA" ||
-          el.isContentEditable)
-      );
+      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTyping(e)) return;
@@ -418,8 +413,7 @@ function Game() {
       // them a few times a second (a font or theme can still change) instead of on
       // every frame, which would also re-run the death screen's full-size blur.
       const settled =
-        anim !== null &&
-        anim.frame === (anim.row === DEATH_ROW ? DEATH_FRAMES : APPEAR_FRAMES) - 1;
+        anim !== null && anim.frame === (anim.row === DEATH_ROW ? DEATH_FRAMES : APPEAR_FRAMES) - 1;
       if (settled && settledAt && !resized && now - settledAt < 250) {
         raf = requestAnimationFrame(loop);
         return;
@@ -427,16 +421,8 @@ function Game() {
       settledAt = settled ? now : 0;
       // Wall bump: shake the whole scene via the transform's translation.
       const crash = reducedMotion.matches ? null : crashRef.current;
-      const shake =
-        crash?.kind === "wall" ? shakeOffset((now - crash.at) / 1000) : null;
-      ctx.setTransform(
-        scale,
-        0,
-        0,
-        scale,
-        (shake?.x ?? 0) * scale,
-        (shake?.y ?? 0) * scale,
-      );
+      const shake = crash?.kind === "wall" ? shakeOffset((now - crash.at) / 1000) : null;
+      ctx.setTransform(scale, 0, 0, scale, (shake?.x ?? 0) * scale, (shake?.y ?? 0) * scale);
       draw(
         ctx,
         s,
@@ -490,8 +476,7 @@ function Game() {
               style={
                 status === "dead"
                   ? {
-                      background:
-                        "color-mix(in srgb, var(--nd-bg) 68%, transparent)",
+                      background: "color-mix(in srgb, var(--nd-bg) 68%, transparent)",
                       backdropFilter: "blur(3px)",
                       WebkitBackdropFilter: "blur(3px)",
                     }
@@ -509,11 +494,8 @@ function Game() {
                         "Tap to run"
                       ) : (
                         <>
-                          Press{" "}
-                          <span className="nd-mono text-[var(--nd-display)]">
-                            SPACE
-                          </span>{" "}
-                          to run
+                          Press <span className="nd-mono text-[var(--nd-display)]">SPACE</span> to
+                          run
                         </>
                       )}
                     </p>
@@ -535,11 +517,8 @@ function Game() {
                         "Tap to run again"
                       ) : (
                         <>
-                          Press{" "}
-                          <span className="nd-mono text-[var(--nd-display)]">
-                            SPACE
-                          </span>{" "}
-                          to run again
+                          Press <span className="nd-mono text-[var(--nd-display)]">SPACE</span> to
+                          run again
                         </>
                       )}
                     </p>
@@ -554,80 +533,74 @@ function Game() {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
           <section className="w-full">
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 className="nd-display text-xl sm:text-2xl">LEADERBOARD</h2>
-              <div className="nd-label mt-2">global top 20</div>
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 className="nd-display text-xl sm:text-2xl">LEADERBOARD</h2>
+                <div className="nd-label mt-2">global top 20</div>
+              </div>
+              <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+                <label htmlFor="nick" className="nd-label">
+                  you are
+                </label>
+                <input
+                  id="nick"
+                  value={draft}
+                  onChange={(e) => setDraft(e.currentTarget.value)}
+                  onBlur={() => {
+                    const name = draft.trim();
+                    setDraft(name || nickRef.current);
+                    if (!name || (name === nickRef.current && !nickError)) return;
+                    if (bestRef.current > 0) void save(name);
+                    else commitNick(name); // nothing on the board to rename yet
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                  maxLength={20}
+                  aria-invalid={!!nickError}
+                  aria-describedby="nick-error"
+                  className="nd-mono text-sm text-right bg-transparent border-b border-[var(--nd-border-visible)] focus:border-[var(--nd-display)] outline-none px-2 py-1 w-44 text-[var(--nd-primary)] placeholder:text-[var(--nd-secondary)]"
+                />
+              </div>
             </div>
-            <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-              <label htmlFor="nick" className="nd-label">
-                you are
-              </label>
-              <input
-                id="nick"
-                value={draft}
-                onChange={(e) => setDraft(e.currentTarget.value)}
-                onBlur={() => {
-                  const name = draft.trim();
-                  setDraft(name || nickRef.current);
-                  if (!name || (name === nickRef.current && !nickError)) return;
-                  if (bestRef.current > 0) void save(name);
-                  else commitNick(name); // nothing on the board to rename yet
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                maxLength={20}
-                aria-invalid={!!nickError}
-                aria-describedby="nick-error"
-                className="nd-mono text-sm text-right bg-transparent border-b border-[var(--nd-border-visible)] focus:border-[var(--nd-display)] outline-none px-2 py-1 w-44 text-[var(--nd-primary)] placeholder:text-[var(--nd-secondary)]"
-              />
-            </div>
-          </div>
-          <p
-            id="nick-error"
-            role="status"
-            className="nd-mono text-xs text-right mb-3 empty:hidden text-[var(--nd-danger)]"
-          >
-            {nickError}
-          </p>
-          {board === null ? (
-            <p className="nd-label text-center">leaderboard is offline — the game still works</p>
-          ) : board.length === 0 ? (
-            <p className="nd-label text-center">no scores yet — be the first</p>
-          ) : (
-            <ol className="space-y-1.5 w-full">
-              {board.map((r, i) => {
-                const isMe = !!nickname && r.nickname === nickname;
-                return (
-                  <li
-                    key={`${r.nickname}-${i}`}
-                    className="flex items-center gap-3 rounded-md px-3 py-1.5 border border-[var(--nd-border)]"
-                    style={
-                      isMe
-                        ? { background: "var(--nd-surface-raised)" }
-                        : undefined
-                    }
-                  >
-                    <span className="nd-mono text-xs text-left text-[var(--nd-secondary)]">
-                      {i + 1}
-                    </span>
-                    <span className="flex-1 min-w-0 truncate text-sm text-[var(--nd-primary)]">
-                      {r.nickname}
-                      {isMe && (
-                        <span className="nd-label ml-2 !text-[var(--nd-accent)]">
-                          you
-                        </span>
-                      )}
-                    </span>
-                    <span className="nd-mono text-sm text-[var(--nd-display)]">
-                      {pad(r.best)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+            <p
+              id="nick-error"
+              role="status"
+              className="nd-mono text-xs text-right mb-3 empty:hidden text-[var(--nd-danger)]"
+            >
+              {nickError}
+            </p>
+            {board === null ? (
+              <p className="nd-label text-center">leaderboard is offline — the game still works</p>
+            ) : board.length === 0 ? (
+              <p className="nd-label text-center">no scores yet — be the first</p>
+            ) : (
+              <ol className="space-y-1.5 w-full">
+                {board.map((r, i) => {
+                  const isMe = !!nickname && r.nickname === nickname;
+                  return (
+                    <li
+                      key={`${r.nickname}-${i}`}
+                      className="flex items-center gap-3 rounded-md px-3 py-1.5 border border-[var(--nd-border)]"
+                      style={isMe ? { background: "var(--nd-surface-raised)" } : undefined}
+                    >
+                      <span className="nd-mono text-xs text-left text-[var(--nd-secondary)]">
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 min-w-0 truncate text-sm text-[var(--nd-primary)]">
+                        {r.nickname}
+                        {isMe && (
+                          <span className="nd-label ml-2 !text-[var(--nd-accent)]">you</span>
+                        )}
+                      </span>
+                      <span className="nd-mono text-sm text-[var(--nd-display)]">
+                        {pad(r.best)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </section>
 
           <hr className="border-0 border-t border-[var(--nd-border)] lg:hidden" />
@@ -639,57 +612,42 @@ function Game() {
             </div>
             <dl className="space-y-4">
               <div>
-                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">
-                  Jump the walls
-                </dt>
+                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">Jump the walls</dt>
                 <dd className="text-sm text-[var(--nd-secondary)] leading-relaxed">
                   {isTouch ? (
                     <>
-                      Tap to jump, tap again mid-air to drop fast. Clip a brick
-                      wall and the run's over.
+                      Tap to jump, tap again mid-air to drop fast. Clip a brick wall and the run's
+                      over.
                     </>
                   ) : (
                     <>
-                      <span className="nd-mono text-[var(--nd-display)]">
-                        SPACE
-                      </span>{" "}
-                      to jump,{" "}
-                      <span className="nd-mono text-[var(--nd-display)]">↓</span>{" "}
-                      /{" "}
-                      <span className="nd-mono text-[var(--nd-display)]">S</span>{" "}
-                      to drop fast. Clip a brick wall and the run's over.
+                      <span className="nd-mono text-[var(--nd-display)]">SPACE</span> to jump,{" "}
+                      <span className="nd-mono text-[var(--nd-display)]">↓</span> /{" "}
+                      <span className="nd-mono text-[var(--nd-display)]">S</span> to drop fast. Clip
+                      a brick wall and the run's over.
                     </>
                   )}
                 </dd>
               </div>
               <div>
-                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">
-                  Dodge the errors
-                </dt>
+                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">Dodge the errors</dt>
                 <dd className="text-sm text-[var(--nd-secondary)] leading-relaxed">
-                  Flying{" "}
-                  <span className="nd-mono text-[var(--nd-display)]">500</span>{" "}
-                  and{" "}
-                  <span className="nd-mono text-[var(--nd-display)]">429</span>{" "}
-                  errors float low across your path — jump them like walls.
+                  Flying <span className="nd-mono text-[var(--nd-display)]">500</span> and{" "}
+                  <span className="nd-mono text-[var(--nd-display)]">429</span> errors float low
+                  across your path — jump them like walls.
                 </dd>
               </div>
               <div>
-                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">
-                  Grab the coins
-                </dt>
+                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">Grab the coins</dt>
                 <dd className="text-sm text-[var(--nd-secondary)] leading-relaxed">
-                  The spinning gold coins reset your token usage. Don't skip
-                  them.
+                  The spinning gold coins reset your token usage. Don't skip them.
                 </dd>
               </div>
               <div>
-                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">
-                  Watch your tokens
-                </dt>
+                <dt className="nd-mono text-sm text-[var(--nd-display)] mb-1">Watch your tokens</dt>
                 <dd className="text-sm text-[var(--nd-secondary)] leading-relaxed">
-                  The meter up top fills as you run. Max it out and you're
-                  out — grab a coin before it turns red.
+                  The meter up top fills as you run. Max it out and you're out — grab a coin before
+                  it turns red.
                 </dd>
               </div>
             </dl>

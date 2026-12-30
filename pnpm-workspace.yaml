@@ -3,7 +3,7 @@ allowBuilds:
   sharp: true
   workerd: true
 permissions:
-  '@tanstack/react-start':
+  "@tanstack/react-start":
     skills: [migrate-from-nextjs, react-start]
-  '@tanstack/router-plugin':
+  "@tanstack/router-plugin":
     skills: true

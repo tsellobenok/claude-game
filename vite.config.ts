@@ -1,10 +1,10 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from "vite";
 
-import { tanstackStart } from '@tanstack/react-start/plugin/vite'
-import { nitro } from 'nitro/vite'
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
 
-import viteReact from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 // Build a Cloudflare Worker (SSR + static assets). Nitro generates
 // .output/server/wrangler.json and the .wrangler/deploy/config.json redirect,
@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     tailwindcss(),
     tanstackStart(),
-    nitro(command === 'build' ? { preset: 'cloudflare-module' } : {}),
+    nitro(command === "build" ? { preset: "cloudflare-module" } : {}),
     viteReact(),
   ],
-}))
+}));

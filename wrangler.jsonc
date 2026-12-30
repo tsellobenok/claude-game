@@ -1,32 +1,30 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "run-claude-run",
-	"compatibility_date": "2026-07-21",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"observability": {
-		"enabled": true
-	},
-	// Global leaderboard storage. To deploy your own copy, create a database with
-	//   pnpm wrangler d1 create run-claude-run
-	// and replace database_id below with the printed one. Local `wrangler dev` uses
-	// a local SQLite automatically; `vite dev` falls back to an in-memory store.
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "run-claude-run",
-			"database_id": "2bf433bc-da76-4c88-8514-1bd851ead722"
-		}
-	],
-	// Score submissions per IP address. namespace_id is any integer that is unique
-	// in your Cloudflare account; period must be 10 or 60 seconds.
-	"ratelimits": [
-		{
-			"name": "SCORE_LIMITER",
-			"namespace_id": "7301",
-			"simple": { "limit": 20, "period": 60 }
-		}
-	]
-	// main + assets are injected by the Nitro cloudflare-module preset at build time.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "run-claude-run",
+  "compatibility_date": "2026-07-21",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+  },
+  // Global leaderboard storage. To deploy your own copy, create a database with
+  //   pnpm wrangler d1 create run-claude-run
+  // and replace database_id below with the printed one. Local `wrangler dev` uses
+  // a local SQLite automatically; `vite dev` falls back to an in-memory store.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "run-claude-run",
+      "database_id": "2bf433bc-da76-4c88-8514-1bd851ead722",
+    },
+  ],
+  // Score submissions per IP address. namespace_id is any integer that is unique
+  // in your Cloudflare account; period must be 10 or 60 seconds.
+  "ratelimits": [
+    {
+      "name": "SCORE_LIMITER",
+      "namespace_id": "7301",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
+  // main + assets are injected by the Nitro cloudflare-module preset at build time.
 }

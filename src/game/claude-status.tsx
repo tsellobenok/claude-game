@@ -26,9 +26,7 @@ export function ClaudeStatus() {
       fetch("https://status.claude.com/api/v2/summary.json")
         .then((r) => r.json())
         .then((d) => {
-          const c = d.components?.find(
-            (c: { name: string }) => c.name === "Claude Code",
-          );
+          const c = d.components?.find((c: { name: string }) => c.name === "Claude Code");
           if (alive && c) setStatus(c.status);
         })
         .catch(() => {});

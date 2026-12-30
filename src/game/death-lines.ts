@@ -82,10 +82,6 @@ const FLYER_DEATHS = [
 
 export const pickDeath = (s: State) => {
   const pool =
-    s.usage >= 1
-      ? TOKEN_DEATHS
-      : s.killedBy === "flyer"
-        ? FLYER_DEATHS
-        : OBSTACLE_DEATHS;
+    s.usage >= 1 ? TOKEN_DEATHS : s.killedBy === "flyer" ? FLYER_DEATHS : OBSTACLE_DEATHS;
   return pool[Math.floor(Math.random() * pool.length)];
 };

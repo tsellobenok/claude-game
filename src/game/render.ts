@@ -318,12 +318,7 @@ function bakedCloud(
   return c;
 }
 
-function drawCloudLayer(
-  ctx: CanvasRenderingContext2D,
-  s: State,
-  c: Colors,
-  layer: CloudLayer,
-) {
+function drawCloudLayer(ctx: CanvasRenderingContext2D, s: State, c: Colors, layer: CloudLayer) {
   const color = cloudLine(c, layer.haze);
   const scroll = (s.distance * layer.parallax + layer.xShift) % CLOUD_TILE;
   const scale = ctx.getTransform().a || 1;
@@ -621,12 +616,7 @@ function drawErrorFlyer(ctx: CanvasRenderingContext2D, o: Obstacle, t: number) {
       ctx.rect(snap(lx), snap(ly), cw, FLY_PX);
       if (sIdx === 3 && brickRnd(strikeN, 7) > 0.3) {
         for (let bIdx = 1; bIdx <= 3; bIdx++)
-          ctx.rect(
-            snap(lx + side * bIdx * FLY_PX),
-            snap(ly + bIdx * FLY_PX),
-            FLY_PX,
-            FLY_PX,
-          );
+          ctx.rect(snap(lx + side * bIdx * FLY_PX), snap(ly + bIdx * FLY_PX), FLY_PX, FLY_PX);
       }
     }
     ctx.fill();
