@@ -1,0 +1,9 @@
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+permissions:
+  '@tanstack/react-start':
+    skills: [migrate-from-nextjs, react-start]
+  '@tanstack/router-plugin':
+    skills: true

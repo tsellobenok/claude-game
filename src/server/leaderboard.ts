@@ -1,118 +1,82 @@
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeader } from '@tanstack/react-start/server'
+import {
+  ensureSchema,
+  parseScore,
+  saveScore,
+  topScores,
+  TOP_N,
+  type D1Database,
+  type LeaderRow,
+} from './scores'
 
-export type LeaderRow = { nickname: string; best: number }
+export type { LeaderRow }
 
-interface D1PreparedStatement {
-  bind(...values: unknown[]): D1PreparedStatement
-  run(): Promise<unknown>
-  all<T = unknown>(): Promise<{ results: T[] }>
+// Global leaderboard backed by Cloudflare D1 (one row per player = their best).
+// The bindings are exposed by Nitro's cloudflare-module handler on
+// globalThis.__env__. In `vite dev` (node emulation) there are none, so we fall
+// back to an in-memory store — scores don't persist across restarts, but the UI
+// works. `wrangler dev` (pnpm preview) and production use real D1.
+type Env = {
+  DB?: D1Database
+  SCORE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
-interface D1Database {
-  prepare(query: string): D1PreparedStatement
-}
+const getEnv = () => (globalThis as { __env__?: Env }).__env__ ?? {}
 
-function getDB(): D1Database | null {
-  const env = (globalThis as { __env__?: Record<string, D1Database | undefined> }).__env__
-  return env?.DB ?? null
-}
+// Dev fallback, keyed by player id. ponytail: in-memory, resets on server
+// restart — fine for local dev; real persistence needs D1.
+const devStore = new Map<string, LeaderRow>()
 
 let schemaReady = false
-async function ensureSchema(db: D1Database) {
-  if (schemaReady) return
-  await db
-    .prepare(
-      'CREATE TABLE IF NOT EXISTS scores (nickname TEXT PRIMARY KEY, best INTEGER NOT NULL, updated_at INTEGER NOT NULL)',
-    )
-    .run()
-  await db
-    .prepare('CREATE INDEX IF NOT EXISTS idx_scores_best ON scores(best DESC)')
-    .run()
-  schemaReady = true
+async function getDB(): Promise<D1Database | null> {
+  const db = getEnv().DB ?? null
+  if (db && !schemaReady) {
+    await ensureSchema(db)
+    schemaReady = true
+  }
+  return db
 }
 
-const devStore = new Map<string, number>()
-
-const MAX_NICK = 20
-const TOP_N = 20
-
+// The board is global and identical for everyone, so cache it in the isolate for
+// a few seconds: a burst of page loads shares one DB read instead of one each.
+// Busted on every write so your own new score shows immediately.
+// ponytail: per-isolate + TTL, so it's eventually consistent by a few seconds —
+// fine for a leaderboard. The index in ensureSchema is what actually caps billing;
+// this just trims round-trips (and reads) under load.
 const LEADER_TTL_MS = 10_000
 let leaderCache: { at: number; rows: LeaderRow[] } | null = null
-const bustLeaderCache = () => {
-  leaderCache = null
-}
 
 export const getLeaderboard = createServerFn({ method: 'GET' }).handler(
   async (): Promise<LeaderRow[]> => {
-    const db = getDB()
-    if (!db) {
-      return [...devStore.entries()]
-        .map(([nickname, best]) => ({ nickname, best }))
-        .sort((a, b) => b.best - a.best)
-        .slice(0, TOP_N)
-    }
-    await ensureSchema(db)
     if (leaderCache && Date.now() - leaderCache.at < LEADER_TTL_MS) return leaderCache.rows
-    const { results } = await db
-      .prepare(`SELECT nickname, best FROM scores ORDER BY best DESC LIMIT ${TOP_N}`)
-      .all<LeaderRow>()
-    leaderCache = { at: Date.now(), rows: results }
-    return results
+    const db = await getDB()
+    if (!db) return [...devStore.values()].sort((a, b) => b.best - a.best).slice(0, TOP_N)
+    leaderCache = { at: Date.now(), rows: await topScores(db) }
+    return leaderCache.rows
   },
 )
 
-export const renameScore = createServerFn({ method: 'POST' })
-  .validator((input: unknown): { from: string; to: string } => {
-    const o = (input ?? {}) as { from?: unknown; to?: unknown }
-    const norm = (v: unknown) => (typeof v === 'string' ? v : '').trim().slice(0, MAX_NICK) || 'anon'
-    return { from: norm(o.from), to: norm(o.to) }
-  })
-  .handler(async ({ data }): Promise<{ ok: true }> => {
-    if (data.from === data.to) return { ok: true }
-    const db = getDB()
-    if (!db) {
-      const cur = devStore.get(data.from)
-      if (cur !== undefined) {
-        devStore.set(data.to, Math.max(cur, devStore.get(data.to) ?? 0))
-        devStore.delete(data.from)
-      }
-      return { ok: true }
-    }
-    await ensureSchema(db)
-    await db
-      .prepare(
-        `INSERT INTO scores (nickname, best, updated_at)
-         SELECT ?2, best, ?3 FROM scores WHERE nickname = ?1
-         ON CONFLICT(nickname) DO UPDATE SET best = MAX(scores.best, excluded.best), updated_at = ?3`,
-      )
-      .bind(data.from, data.to, Date.now())
-      .run()
-    await db.prepare('DELETE FROM scores WHERE nickname = ?1').bind(data.from).run()
-    bustLeaderCache()
-    return { ok: true }
-  })
-
+// Saves a new best and handles renames: both mean "this player's row should look
+// like this". savedAs is the name the row is under now; it differs from the
+// requested one (or is null, no row) when another player already has that name.
 export const submitScore = createServerFn({ method: 'POST' })
-  .validator((input: unknown): LeaderRow => {
-    const o = (input ?? {}) as { nickname?: unknown; score?: unknown }
-    const best = Math.floor(Number(o.score))
-    if (!Number.isFinite(best) || best < 0 || best > 1_000_000) throw new Error('invalid score')
-    const nickname = (typeof o.nickname === 'string' ? o.nickname : '').trim().slice(0, MAX_NICK) || 'anon'
-    return { nickname, best }
-  })
-  .handler(async ({ data }): Promise<{ ok: true }> => {
-    const db = getDB()
-    if (!db) {
-      if (data.best > (devStore.get(data.nickname) ?? 0)) devStore.set(data.nickname, data.best)
-      return { ok: true }
+  .validator(parseScore)
+  .handler(async ({ data }): Promise<{ savedAs: string | null }> => {
+    const { SCORE_LIMITER } = getEnv()
+    if (SCORE_LIMITER) {
+      const key = getRequestHeader('cf-connecting-ip') ?? 'unknown'
+      if (!(await SCORE_LIMITER.limit({ key })).success) throw new Error('rate limited')
     }
-    await ensureSchema(db)
-    await db
-      .prepare(
-        `INSERT INTO scores (nickname, best, updated_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT(nickname) DO UPDATE SET best = ?2, updated_at = ?3 WHERE excluded.best > scores.best`,
-      )
-      .bind(data.nickname, data.best, Date.now())
-      .run()
-    bustLeaderCache()
-    return { ok: true }
+    const db = await getDB()
+    if (!db) {
+      const mine = devStore.get(data.playerId)
+      const taken = [...devStore.values()].some((r) => r !== mine && r.nickname === data.nickname)
+      const savedAs = taken ? (mine?.nickname ?? null) : data.nickname
+      const best = Math.max(data.best, mine?.best ?? 0)
+      if (savedAs !== null) devStore.set(data.playerId, { nickname: savedAs, best })
+      return { savedAs }
+    }
+    const savedAs = await saveScore(db, data)
+    leaderCache = null
+    return { savedAs }
   })

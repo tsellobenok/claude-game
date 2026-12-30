@@ -17,3 +17,6 @@ todos.json
 .vercel
 .env*
 .vscode
+.serena
+# Agent skill links that pnpm generates from installed packages
+/.*/skills/
