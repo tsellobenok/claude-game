@@ -23,8 +23,8 @@ type Env = {
 }
 const getEnv = () => (globalThis as { __env__?: Env }).__env__ ?? {}
 
-// Dev fallback, keyed by player id. ponytail: in-memory, resets on server
-// restart — fine for local dev; real persistence needs D1.
+// Dev fallback, keyed by player id. In memory, so it resets when the dev server
+// restarts.
 const devStore = new Map<string, LeaderRow>()
 
 let schemaReady = false
@@ -40,7 +40,7 @@ async function getDB(): Promise<D1Database | null> {
 // The board is global and identical for everyone, so cache it in the isolate for
 // a few seconds: a burst of page loads shares one DB read instead of one each.
 // Busted on every write so your own new score shows immediately.
-// ponytail: per-isolate + TTL, so it's eventually consistent by a few seconds —
+// Each isolate has its own copy, so boards can differ for a few seconds, which is
 // fine for a leaderboard. The index in ensureSchema is what actually caps billing;
 // this just trims round-trips (and reads) under load.
 const LEADER_TTL_MS = 10_000

@@ -26,8 +26,8 @@ export function parseScore(input: unknown): ScoreInput {
   const nickname = (typeof o.nickname === 'string' ? o.nickname : '').trim().slice(0, MAX_NICK)
   if (!nickname) throw new Error('invalid nickname')
   // The client reports its own score, so this is a sanity cap and not cheat
-  // protection. ponytail: no replay verification — step() is deterministic, so
-  // re-running a seed + input log on the server is the upgrade path.
+  // protection. Real protection would replay the run on the server: step() is
+  // deterministic, so a random seed and an input log are enough to do that.
   const best = Math.floor(Number(o.score))
   if (!(best >= 1 && best <= 1_000_000)) throw new Error('invalid score')
   return { playerId: o.playerId, nickname, best }

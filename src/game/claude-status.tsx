@@ -17,7 +17,7 @@ const OK = "operational";
 // "Claude Code" component specifically (summary.json lists them all) rather than
 // the site-wide roll-up, so the badge means what it says. Poll once a minute; a
 // failed ping just leaves the last-known badge (or none) — it must never break
-// the page. ponytail: bump the interval if it ever rate-limits.
+// the page. If it ever rate-limits, raise the interval.
 export function ClaudeStatus() {
   const [status, setStatus] = useState<string | null>(null);
   useEffect(() => {

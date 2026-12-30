@@ -86,6 +86,12 @@ function Game() {
   const colorsRef = useRef<Colors | null>(null); // cached theme colors (see below)
   const canvasWidthRef = useRef<number | null>(null); // cached canvas content width to avoid DOM layout reads in the loop
 
+  const [status, setStatus] = useState<Status>("ready");
+  const [outOfTokens, setOutOfTokens] = useState(false);
+  const [deathLine, setDeathLine] = useState("");
+  const [restartLocked, setRestartLocked] = useState(false);
+  const [isTouch, setIsTouch] = useState(false); // touch device → tap hints
+
   // `draft` is the text in the input. nickRef is the name in use (a ref, because
   // the game loop reads it). `nickname` is the name our board row is under, or ""
   // when that name turned out to belong to someone else.
@@ -121,7 +127,9 @@ function Game() {
   };
   // Keep the loop's dependencies stable via a ref so it never restarts mid-run.
   const saveRef = useRef(save);
-  saveRef.current = save;
+  useEffect(() => {
+    saveRef.current = save;
+  });
 
   // Responsive play-field width. On narrow (mobile) screens the fixed 1280-wide
   // field renders as a tiny sliver; shrinking it zooms in so the hero stays a
@@ -203,11 +211,6 @@ function Game() {
     }
     return () => scheme.removeEventListener("change", onScheme);
   }, []);
-  const [status, setStatus] = useState<Status>("ready");
-  const [outOfTokens, setOutOfTokens] = useState(false);
-  const [deathLine, setDeathLine] = useState("");
-  const [restartLocked, setRestartLocked] = useState(false);
-  const [isTouch, setIsTouch] = useState(false); // touch device → tap/swipe hints & gestures
 
   const begin = useCallback(() => {
     if (stateRef.current.status === "dead") {

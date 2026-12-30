@@ -30,7 +30,7 @@ const COIN_BONUS = 25
 // starting limit is ~14s of running at base speed; grabbing a coin resets the
 // meter (used → 0), buying you the full budget again. Coin gaps scale with
 // speed, so the budget gets scarier as the run speeds up.
-// ponytail: one knob — the starting budget.
+// Change this one number to make runs longer or shorter.
 const START_LIMIT = 4500
 
 // Flying HTTP errors (the runner's "pterodactyls"). They float a small gap off
@@ -43,7 +43,7 @@ const FLYER_GAP = 14 // px of clear air below the badge
 const FLYER_Y = GROUND_Y - FLYER_GAP - FLYER_H // box top
 const FLYER_LABELS = ['429', '500', '503']
 const FLYER_AFTER = 900
-const FLYER_CHANCE = 0.35 // ponytail: one knob — share of obstacles that fly
+const FLYER_CHANCE = 0.35 // share of obstacles that fly
 // Flyers close in faster than the ground scrolls — they're flying AT you.
 // flyerSpawnX() keeps them from catching up with the obstacle ahead.
 export const FLYER_SPEED_MULT = 1.5
@@ -51,7 +51,7 @@ export const FLYER_SPEED_MULT = 1.5
 // Ground obstacles are brick walls — stacks of the stone tile (public/brick.png).
 // Each is sized in WHOLE bricks (BRICK px each) so the renderer tiles them with
 // no brick clipped in half, and the collision box equals the drawn wall — "what
-// you see is what you jump". ponytail: add/resize walls in this one table.
+// you see is what you jump". Add or resize walls in WALL_SIZES only.
 export const BRICK = 24 // display px per brick tile (16px art)
 // [cols, rows] in bricks — varied like the dino runner's cacti: lone blocks and
 // clusters, short and tall. Kept jumpable (apex ≈127px): tall walls stay narrow

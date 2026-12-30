@@ -18,7 +18,7 @@ import {
 // Smoothing the originals blurs every edge, and turning smoothing off makes the
 // pixels uneven. So each image is enlarged once at load with hard edges, and
 // smoothing the enlarged copy only softens the last device pixel of an edge.
-// ponytail: 4 covers a 2× screen (3.5×); raise it if denser screens look soft.
+// 4 covers a 2× screen (3.5×); raise it if denser screens look soft.
 const ART_SCALE = 4;
 export function enlargeArt(img: HTMLImageElement): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -470,8 +470,8 @@ const FLY_TONES = [FLY_LOW, FLY_DIM, FLY_MID, FLY_TOP, FLY_HI];
 const FLY_SPARK = "#ffd3d3"; // shimmer specks ("shining")
 const FLY_BOLT = "#fff2f2"; // lightning core
 const FLY_GLOW = "#ff2d2d"; // red bloom + bolt halo
-// Cloud lobes (cx,cy,r) relative to the box top-left. ponytail: tuned to the
-// fixed FLYER_W×FLYER_H (46×26); retune these if that box changes.
+// Cloud lobes (cx,cy,r) relative to the box top-left. Tuned to the fixed
+// FLYER_W×FLYER_H (46×26); retune these if that box changes.
 const FLY_LOBES: [number, number, number][] = [
   [12, 15, 10],
   [23, 11, 12],
