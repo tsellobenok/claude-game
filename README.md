@@ -3,15 +3,19 @@
 A one-button endless runner. Jump the brick walls, dodge the flying 429s and
 500s, and grab coins to reset your token usage before it runs out.
 
+**[Play it in your browser](https://claude-game.dmitrysell.workers.dev)**
+
+![The hero jumps over a flying 503 error, with a brick wall and a coin ahead](docs/screenshot.png)
+
 > Unofficial fan game. Not affiliated with or endorsed by Anthropic. "Claude" is
 > a trademark of Anthropic.
 
 ## Play
 
-| Action         | Keyboard             | Touch / mouse   |
-| -------------- | -------------------- | --------------- |
-| Start and jump | `Space`, `↑` or `W`  | Tap             |
-| Drop fast      | `↓` or `S`           | Tap in mid-air  |
+| Action         | Keyboard            | Touch / mouse  |
+| -------------- | ------------------- | -------------- |
+| Start and jump | `Space`, `↑` or `W` | Tap            |
+| Drop fast      | `↓` or `S`          | Tap in mid-air |
 
 ## Run it locally
 
@@ -26,6 +30,8 @@ pnpm preview    # production build on the Workers runtime with a local database
 ```bash
 pnpm test       # game logic and leaderboard SQL
 pnpm typecheck
+pnpm lint       # oxlint
+pnpm format     # oxfmt, rewrites files in place
 ```
 
 ## How it is built
@@ -62,8 +68,12 @@ The tables are created on the first request.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `pnpm typecheck`, `pnpm test` and
-`pnpm build` before you open one; CI runs the same three.
+Issues and pull requests are welcome. Before you open one, run `pnpm format`, and
+then the checks that CI runs:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
 
 ## License
 
